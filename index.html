@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misi Truk: Puluhan & Satuan</title>
+    <!-- Memuat Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Font Fredoka untuk nuansa ceria dan mudah dibaca anak -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Memuat Tone.js untuk efek suara tanpa file eksternal -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background-color: #f0f9ff;
+            background-image: radial-gradient(#bae6fd 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+            overflow-x: hidden;
+        }
+
+        /* Pola garis proyek konstruksi kuning-hitam */
+        .hazard-stripe {
+            background: repeating-linear-gradient(
+                -45deg,
+                #facc15,
+                #facc15 16px,
+                #1e293b 16px,
+                #1e293b 32px
+            );
+        }
+
+        /* Animasi truk melaju halus */
+        @keyframes driveBump {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .truck-bounce {
+            animation: driveBump 1.2s ease-in-out infinite;
+        }
+
+        /* Animasi munculnya elemen */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.92) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop {
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Gaya blok kubus puluhan dan satuan */
+        .cube-block {
+            box-shadow: inset -2px -2px 0 rgba(0,0,0,0.2), inset 2px 2px 0 rgba(255,255,255,0.4);
+        }
+        
+        /* Menghilangkan panah default pada input number */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header & Progress Bar -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md shadow-md border-b-4 border-amber-400">
+        <div class="hazard-stripe h-2 w-full"></div>
+        <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-400 p-2 rounded-2xl shadow-sm border-2 border-slate-800">
+                    <!-- Inline SVG Truk Kecil -->
+                    <svg class="w-7 h-7 text-slate-900" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg sm:text-xl leading-tight text-slate-900">Misi Truk Matematika</h1>
+                    <p class="text-xs font-medium text-amber-600">Puluhan & Satuan <span class="text-slate-400">•</span> <span class="italic">Tens & Ones</span></p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div class="bg-slate-100 border-2 border-slate-300 px-3 py-1 rounded-full flex items-center gap-1.5 font-bold text-sm">
+                    <span class="text-amber-500">⭐</span>
+                    <span id="scoreDisplay">0</span> <span id="scoreLabel">Poin</span>
+                </div>
+                <!-- Toggle Bahasa ID / EN -->
+                <div class="flex bg-slate-100 border-2 border-slate-300 rounded-full p-0.5 text-xs font-bold">
+                    <button id="langIdBtn" onclick="setLanguage('id')" class="px-2.5 py-1 rounded-full bg-amber-400 text-slate-900 transition">🇮🇩 ID</button>
+                    <button id="langEnBtn" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-full text-slate-600 hover:bg-slate-200 transition">🇬🇧 EN</button>
+                </div>
+                <button id="soundToggle" onclick="toggleSound()" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-700 transition" title="Matikan/Nyalakan Suara">
+                    <span id="soundIcon">🔊</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigasi Khusus Kuis (Latihan 1 & 2) -->
+        <div class="max-w-4xl mx-auto px-4 pb-2 flex justify-center gap-3">
+            <button id="tabL1" onclick="goToSection('latihan1')" class="px-5 py-1.5 rounded-2xl font-bold text-sm border-2 transition bg-emerald-500 text-white border-emerald-600 shadow-sm">
+                <span id="tabL1Text">1. Hitung Kubus (30)</span>
+            </button>
+            <button id="tabL2" onclick="goToSection('latihan2')" class="px-5 py-1.5 rounded-2xl font-bold text-sm border-2 transition bg-white text-slate-600 border-slate-300 hover:bg-slate-50">
+                <span id="tabL2Text">2. Bongkar Muat (30)</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-4 py-3 flex flex-col justify-center">
+
+        <!-- AREA FEEDBACK / TOAST (Pengganti alert) -->
+        <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-6 py-3 rounded-2xl shadow-2xl border-2 font-bold text-white text-center transition-all"></div>
+
+        <!-- ============================================== -->
+        <!-- BAGIAN 1: LATIHAN 1 (HITUNG GAMBAR KUBUS - 30 SOAL) -->
+        <!-- ============================================== -->
+        <section id="sec-latihan1" class="page-section">
+            <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-xl border-b-8 border-emerald-500">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <span id="l1Badge" class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-0.5 rounded-full border border-emerald-300">
+                            LATIHAN 1 (30 SOAL)
+                        </span>
+                        <h2 id="l1Title" class="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">Hitung Kubus Muatan Truk</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="l1NavToggleBtn" onclick="toggleNavGrid('l1')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-700 font-bold text-xs sm:text-sm transition">
+                            🗺️ <span id="l1NavToggleText">Peta Soal</span>
+                        </button>
+                        <div class="bg-emerald-50 border-2 border-emerald-200 px-3 py-1.5 rounded-2xl font-bold text-emerald-700 text-xs sm:text-sm">
+                            <span id="l1CorrectLabel">Benar</span>: <span id="l1Correct">0</span>/30
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Peta Nomor Soal 1 - 30 (Disembunyikan by default) -->
+                <div id="l1NavGrid" class="hidden flex-wrap gap-1.5 mb-3 p-2.5 bg-slate-50 rounded-2xl border-2 border-slate-200 justify-center"></div>
+
+                <!-- Area 1 Soal Aktif Latihan 1 -->
+                <div id="latihan1Single" class="mb-3">
+                    <!-- Soal di-render lewat JS -->
+                </div>
+
+                <!-- Tombol Navigasi Sebelumnya / Periksa / Selanjutnya -->
+                <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t-2 border-slate-100">
+                    <button id="l1PrevBtn" onclick="changeL1Index(-1)" class="px-4 py-2.5 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-2xl shadow-md border-b-4 border-sky-700 active:border-b-0 active:translate-y-1 transition leading-tight disabled:opacity-40 text-sm sm:text-base">
+                        ◀️ <span id="l1PrevText">Sebelumnya</span>
+                    </button>
+                    <div class="flex gap-2">
+                        <button onclick="checkSingleL1()" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-2xl shadow-md border-b-4 border-emerald-700 active:border-b-0 active:translate-y-1 transition leading-tight text-sm sm:text-base">
+                            <span id="l1CheckText">Periksa</span> ✅
+                        </button>
+                        <button id="l1NextBtn" onclick="changeL1Index(1)" class="px-4 py-2.5 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold rounded-2xl shadow-md border-b-4 border-amber-700 active:border-b-0 active:translate-y-1 transition leading-tight text-sm sm:text-base">
+                            <span id="l1NextText">Selanjutnya</span> ▶️
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- BAGIAN 2: LATIHAN 2 (BONGKAR MUAT ANGKA - 30 SOAL) -->
+        <!-- ============================================== -->
+        <section id="sec-latihan2" class="page-section hidden">
+            <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-xl border-b-8 border-amber-500">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <span id="l2Badge" class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-3 py-0.5 rounded-full border border-amber-300">
+                            LATIHAN 2 (30 SOAL)
+                        </span>
+                        <h2 id="l2Title" class="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">Bongkar Muat Puluhan & Satuan</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="l2NavToggleBtn" onclick="toggleNavGrid('l2')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-700 font-bold text-xs sm:text-sm transition">
+                            🗺️ <span id="l2NavToggleText">Peta Soal</span>
+                        </button>
+                        <div class="bg-amber-50 border-2 border-amber-200 px-3 py-1.5 rounded-2xl font-bold text-amber-700 text-xs sm:text-sm">
+                            <span id="l2CorrectLabel">Benar</span>: <span id="l2Correct">0</span>/30
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Peta Nomor Soal 1 - 30 (Disembunyikan by default) -->
+                <div id="l2NavGrid" class="hidden flex-wrap gap-1.5 mb-3 p-2.5 bg-slate-50 rounded-2xl border-2 border-slate-200 justify-center"></div>
+
+                <!-- Area 1 Soal Aktif Latihan 2 -->
+                <div id="latihan2Single" class="mb-3">
+                    <!-- Soal di-render lewat JS -->
+                </div>
+
+                <!-- Tombol Navigasi Sebelumnya / Periksa / Selanjutnya -->
+                <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t-2 border-slate-100">
+                    <div class="flex gap-2">
+                        <button onclick="goToSection('latihan1')" class="px-3 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-2xl transition leading-tight text-xs sm:text-sm">
+                            ⬅️ <span id="l2ToL1Text">Latihan 1</span>
+                        </button>
+                        <button id="l2PrevBtn" onclick="changeL2Index(-1)" class="px-4 py-2.5 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-2xl shadow-md border-b-4 border-sky-700 active:border-b-0 active:translate-y-1 transition leading-tight disabled:opacity-40 text-sm sm:text-base">
+                            ◀️ <span id="l2PrevText">Sebelumnya</span>
+                        </button>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="checkSingleL2()" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-2xl shadow-md border-b-4 border-emerald-700 active:border-b-0 active:translate-y-1 transition leading-tight text-sm sm:text-base">
+                            <span id="l2CheckText">Periksa</span> ✅
+                        </button>
+                        <button id="l2NextBtn" onclick="changeL2Index(1)" class="px-4 py-2.5 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold rounded-2xl shadow-md border-b-4 border-amber-700 active:border-b-0 active:translate-y-1 transition leading-tight text-sm sm:text-base">
+                            <span id="l2NextText">Selanjutnya</span> ▶️
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- BAGIAN 3: SELESAI / PIALA -->
+        <!-- ============================================== -->
+        <section id="sec-finish" class="page-section hidden">
+            <div class="bg-white rounded-3xl p-8 shadow-2xl border-b-8 border-amber-400 text-center">
+                <h2 id="finTitle" class="text-3xl sm:text-4xl font-bold text-slate-900 mb-2">HEBAT SEKALI, KAPTEN!</h2>
+                <p id="finDesc" class="text-slate-600 text-lg mb-6">Semua muatan balok puluhan dan satuan berhasil kamu kirim ke lokasi proyek!</p>
+                
+                <div class="inline-block bg-amber-100 border-4 border-amber-400 rounded-3xl px-8 py-5 mb-8">
+                    <div id="finStarsLabel" class="text-sm font-bold text-amber-800 uppercase">Total Bintang</div>
+                    <div class="text-5xl font-bold text-amber-600 mt-1">⭐ <span id="finalScore">0</span></div>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-4">
+                    <button onclick="goToSection('latihan2')" class="px-6 py-3 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-2xl transition leading-tight">
+                        <span id="finReviewBtn">Lihat Lagi Latihan 2</span>
+                    </button>
+                    <button onclick="resetAll()" class="px-8 py-3 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold rounded-2xl shadow-lg border-b-4 border-amber-700 active:border-b-0 active:translate-y-1 transition leading-tight">
+                        <span id="finResetBtn">Main Lagi dari Awal</span> 🔄
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ==========================================
+        // PENGATURAN BAHASA (ID / EN)
+        // ==========================================
+        let currentLang = 'id';
+        const i18n = {
+            id: {
+                points: 'Poin',
+                tabL1: '1. Hitung Kubus (30)',
+                tabL2: '2. Bongkar Muat (30)',
+                l1Badge: 'LATIHAN 1 (30 SOAL)',
+                l1Title: 'Hitung Kubus Muatan Truk',
+                l1Desc: 'Hitung berapa tiang <strong>Puluhan</strong> dan berapa kubus <strong>Satuan</strong>! Jawaban tersimpan otomatis.',
+                l2Badge: 'LATIHAN 2 (30 SOAL)',
+                l2Title: 'Bongkar Muat Puluhan & Satuan',
+                l2Desc: 'Lengkapi kotak kosong yang hilang! Jawaban tersimpan otomatis.',
+                navShow: 'Peta Soal',
+                navHide: 'Tutup Peta',
+                correctLabel: 'Benar',
+                prev: 'Sebelumnya',
+                check: 'Periksa',
+                next: 'Selanjutnya',
+                toL1: 'Latihan 1',
+                toL2: 'Ke Latihan 2 ➡️',
+                finish: 'Selesai 🏆',
+                question: 'Soal',
+                tens: 'Puluhan',
+                ones: 'Satuan',
+                tensLower: 'puluhan',
+                onesLower: 'satuan',
+                emptyCube: '0 kubus',
+                okBadge1: '✅ Hebat! Jawaban Benar!',
+                errBadge1: '❌ Belum tepat, yuk hitung lagi!',
+                okBadge2: '✅ Hebat! Bongkar muat tepat!',
+                errBadge2: '❌ Belum tepat, cek lagi kotak yang kosong!',
+                toastOk: (n) => `Soal #${n} Benar! 🎉`,
+                toastErr: (n) => `Soal #${n} belum tepat. Cek lagi ya!`,
+                finTitle: 'HEBAT SEKALI, KAPTEN!',
+                finDesc: 'Semua muatan balok puluhan dan satuan berhasil kamu kirim ke lokasi proyek!',
+                finStars: 'Total Bintang',
+                finReview: 'Lihat Lagi Latihan 2',
+                finReset: 'Main Lagi dari Awal'
+            },
+            en: {
+                points: 'Points',
+                tabL1: '1. Count Cubes (30)',
+                tabL2: '2. Unpack Numbers (30)',
+                l1Badge: 'PRACTICE 1 (30 QUESTIONS)',
+                l1Title: 'Count the Truck Cubes',
+                l1Desc: 'Count how many <strong>Tens</strong> rods and <strong>Ones</strong> cubes! Auto-saved.',
+                l2Badge: 'PRACTICE 2 (30 QUESTIONS)',
+                l2Title: 'Unpack Tens & Ones',
+                l2Desc: 'Fill in the missing boxes! Auto-saved.',
+                navShow: 'Question Map',
+                navHide: 'Hide Map',
+                correctLabel: 'Correct',
+                prev: 'Previous',
+                check: 'Check',
+                next: 'Next',
+                toL1: 'Practice 1',
+                toL2: 'To Practice 2 ➡️',
+                finish: 'Finish 🏆',
+                question: 'Question',
+                tens: 'Tens',
+                ones: 'Ones',
+                tensLower: 'tens',
+                onesLower: 'ones',
+                emptyCube: '0 cubes',
+                okBadge1: '✅ Awesome! Correct Answer!',
+                errBadge1: '❌ Not quite, try counting again!',
+                okBadge2: '✅ Awesome! Correct!',
+                errBadge2: '❌ Not quite, check the empty boxes!',
+                toastOk: (n) => `Question #${n} Correct! 🎉`,
+                toastErr: (n) => `Question #${n} is not right yet. Try again!`,
+                finTitle: 'AWESOME JOB, CAPTAIN!',
+                finDesc: 'All tens and ones blocks have been delivered to the construction site!',
+                finStars: 'Total Stars',
+                finReview: 'Review Practice 2',
+                finReset: 'Play Again from Start'
+            }
+        };
+
+        function setLanguage(lang) {
+            playSound('click');
+            currentLang = lang;
+            appState.lang = lang;
+            saveState();
+            applyLanguage();
+            renderSingleL1();
+            renderSingleL2();
+        }
+
+        function applyLanguage() {
+            const t = i18n[currentLang];
+            document.getElementById('langIdBtn').className = currentLang === 'id'
+                ? 'px-2.5 py-1 rounded-full bg-amber-400 text-slate-900 transition'
+                : 'px-2.5 py-1 rounded-full text-slate-600 hover:bg-slate-200 transition';
+            document.getElementById('langEnBtn').className = currentLang === 'en'
+                ? 'px-2.5 py-1 rounded-full bg-amber-400 text-slate-900 transition'
+                : 'px-2.5 py-1 rounded-full text-slate-600 hover:bg-slate-200 transition';
+
+            document.getElementById('scoreLabel').textContent = t.points;
+            document.getElementById('tabL1Text').textContent = t.tabL1;
+            document.getElementById('tabL2Text').textContent = t.tabL2;
+            document.getElementById('l1Badge').textContent = t.l1Badge;
+            document.getElementById('l1Title').textContent = t.l1Title;
+            document.getElementById('l1CorrectLabel').textContent = t.correctLabel;
+            document.getElementById('l1PrevText').textContent = t.prev;
+            document.getElementById('l1CheckText').textContent = t.check;
+            document.getElementById('l2Badge').textContent = t.l2Badge;
+            document.getElementById('l2Title').textContent = t.l2Title;
+            document.getElementById('l2CorrectLabel').textContent = t.correctLabel;
+            document.getElementById('l2ToL1Text').textContent = t.toL1;
+            document.getElementById('l2PrevText').textContent = t.prev;
+            document.getElementById('l2CheckText').textContent = t.check;
+            updateNavToggleLabels();
+            document.getElementById('finTitle').textContent = t.finTitle;
+            document.getElementById('finDesc').textContent = t.finDesc;
+            document.getElementById('finStarsLabel').textContent = t.finStars;
+            document.getElementById('finReviewBtn').textContent = t.finReview;
+            document.getElementById('finResetBtn').textContent = t.finReset;
+        }
+
+        // ==========================================
+        // EFEK SUARA (TONE.JS)
+        // ==========================================
+        let soundEnabled = true;
+        let synth = null;
+
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.01, decay: 0.1, sustain: 0.2, release: 0.2 }
+                }).toDestination();
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') Tone.context.resume();
+                initAudio();
+                if (!synth) return;
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "16n");
+                } else if (type === 'correct') {
+                    synth.triggerAttackRelease("E5", "8n");
+                    setTimeout(() => synth.triggerAttackRelease("G5", "8n"), 100);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease("G3", "8n");
+                } else if (type === 'win') {
+                    synth.triggerAttackRelease("C5", "8n");
+                    setTimeout(() => synth.triggerAttackRelease("E5", "8n"), 120);
+                    setTimeout(() => synth.triggerAttackRelease("G5", "8n"), 240);
+                    setTimeout(() => synth.triggerAttackRelease("C6", "4n"), 360);
+                }
+            } catch (e) {
+                // Abaikan jika browser memblokir autoplay audio
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        // ==========================================
+        // SKOR & NAVIGASI HALAMAN
+        // ==========================================
+        let totalScore = 0;
+        let scoredKeys = new Set();
+
+        function addScore(key, points) {
+            if (!scoredKeys.has(key)) {
+                scoredKeys.add(key);
+                totalScore += points;
+                document.getElementById('scoreDisplay').textContent = totalScore;
+            }
+        }
+
+        function showToast(msg, isSuccess = true) {
+            const box = document.getElementById('toastBox');
+            box.textContent = msg;
+            box.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-2xl shadow-2xl border-2 font-bold text-white text-center transition-all ${
+                isSuccess ? 'bg-emerald-600 border-emerald-300' : 'bg-rose-600 border-rose-300'
+            }`;
+            box.classList.remove('hidden');
+            setTimeout(() => box.classList.add('hidden'), 2800);
+        }
+
+        const sectionOrder = {
+            tujuan: { pct: 10, truck: '6%' },
+            warmup: { pct: 25, truck: '22%' },
+            alasan: { pct: 45, truck: '42%' },
+            materi: { pct: 62, truck: '58%' },
+            latihan1: { pct: 80, truck: '76%' },
+            latihan2: { pct: 95, truck: '90%' },
+            finish: { pct: 100, truck: '94%' }
+        };
+
+        function goToSection(id) {
+            playSound('click');
+            document.querySelectorAll('.page-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById('sec-' + id);
+            if (target) {
+                target.classList.remove('hidden');
+                target.classList.remove('animate-pop');
+                void target.offsetWidth;
+                target.classList.add('animate-pop');
+            }
+            const tabL1 = document.getElementById('tabL1');
+            const tabL2 = document.getElementById('tabL2');
+            if (tabL1 && tabL2) {
+                tabL1.className = id === 'latihan1'
+                    ? 'px-5 py-2 rounded-2xl font-bold text-sm border-2 transition bg-emerald-500 text-white border-emerald-600 shadow-sm'
+                    : 'px-5 py-2 rounded-2xl font-bold text-sm border-2 transition bg-white text-slate-600 border-slate-300 hover:bg-slate-50';
+                tabL2.className = id === 'latihan2'
+                    ? 'px-5 py-2 rounded-2xl font-bold text-sm border-2 transition bg-amber-400 text-slate-900 border-amber-500 shadow-sm'
+                    : 'px-5 py-2 rounded-2xl font-bold text-sm border-2 transition bg-white text-slate-600 border-slate-300 hover:bg-slate-50';
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (id === 'finish') {
+                document.getElementById('finalScore').textContent = totalScore;
+                playSound('win');
+            }
+        }
+
+        // ==========================================
+        // BAGIAN 2: DATA & RENDER WARM-UP (8 SOAL)
+        // ==========================================
+        const warmupQuestions = [
+            { q: "5 + 4", ans: 9, icon: "🚜" },
+            { q: "8 - 3", ans: 5, icon: "🚚" },
+            { q: "6 + 6", ans: 12, icon: "🏗️" },
+            { q: "10 - 4", ans: 6, icon: "🚧" },
+            { q: "7 + 3", ans: 10, icon: "🚛" },
+            { q: "9 - 5", ans: 4, icon: "⛽" },
+            { q: "10 + 5", ans: 15, icon: "🧱" },
+            { q: "14 - 4", ans: 10, icon: "🛠️" }
+        ];
+
+        function renderWarmup() {
+            const container = document.getElementById('warmupGrid');
+            container.innerHTML = warmupQuestions.map((item, idx) => `
+                <div id="w-card-${idx}" class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3 transition">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">${item.icon}</span>
+                        <span class="text-xl font-bold text-slate-800">${item.q} =</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input id="w-in-${idx}" type="number" inputmode="numeric" placeholder="?" 
+                            class="w-16 h-12 text-center text-xl font-bold bg-white border-2 border-slate-300 focus:border-amber-500 rounded-xl outline-none">
+                        <span id="w-mark-${idx}" class="w-6 text-xl text-center"></span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function checkWarmup() {
+            let correctCount = 0;
+            warmupQuestions.forEach((item, idx) => {
+                const val = parseInt(document.getElementById(`w-in-${idx}`).value);
+                const card = document.getElementById(`w-card-${idx}`);
+                const mark = document.getElementById(`w-mark-${idx}`);
+                if (val === item.ans) {
+                    correctCount++;
+                    card.className = "bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-4 flex items-center justify-between gap-3 transition";
+                    mark.textContent = "✅";
+                    addScore(`w-${idx}`, 5);
+                } else {
+                    card.className = "bg-rose-50 border-2 border-rose-300 rounded-2xl p-4 flex items-center justify-between gap-3 transition";
+                    mark.textContent = "❌";
+                }
+            });
+            document.getElementById('warmupCount').textContent = correctCount;
+            if (correctCount === warmupQuestions.length) {
+                playSound('correct');
+                showToast("Luar biasa! Bensin truk penuh! / Awesome! Fuel is full! ⛽✨", true);
+            } else {
+                playSound('wrong');
+                showToast(`${correctCount} benar / correct. Yuk cek lagi yang ❌`, false);
+            }
+        }
+
+        // ==========================================
+        // BAGIAN 4: SIMULATOR MATERI INTERAKTIF
+        // ==========================================
+        let simTens = 3;
+        let simOnes = 4;
+
+        function updateSim(type, delta) {
+            playSound('click');
+            if (type === 'tens') {
+                simTens = Math.max(0, Math.min(9, simTens + delta));
+            } else {
+                simOnes = Math.max(0, Math.min(9, simOnes + delta));
+            }
+            renderSim();
+        }
+
+        function renderSim() {
+            document.getElementById('simTensNum').textContent = simTens;
+            document.getElementById('simOnesNum').textContent = simOnes;
+            const total = simTens * 10 + simOnes;
+            document.getElementById('simFormula').textContent = `${simTens * 10} + ${simOnes} = ${total}`;
+
+            // Visual batang puluhan
+            const tensHTML = Array(simTens).fill(
+                `<div class="flex flex-col gap-0.5">${Array(10).fill('<div class="w-4 h-2.5 bg-blue-500 border border-blue-700 rounded-[2px]"></div>').join('')}</div>`
+            ).join('');
+            document.getElementById('simTensVisual').innerHTML = tensHTML || '<span class="text-xs text-slate-500">Kosong</span>';
+
+            // Visual kubus satuan
+            const onesHTML = Array(simOnes).fill(
+                '<div class="w-4 h-4 bg-orange-400 border border-orange-600 rounded-[3px]"></div>'
+            ).join('');
+            document.getElementById('simOnesVisual').innerHTML = onesHTML || '<span class="text-xs text-slate-500">Kosong</span>';
+        }
+
+        // ==========================================
+        // BAGIAN 5: LATIHAN 1 (30 SOAL HITUNG KUBUS)
+        // ==========================================
+        const l1Questions = [
+            { tens: 1, ones: 2 }, { tens: 1, ones: 5 }, { tens: 1, ones: 7 }, { tens: 1, ones: 8 }, { tens: 2, ones: 0 },
+            { tens: 2, ones: 2 }, { tens: 2, ones: 3 }, { tens: 2, ones: 5 }, { tens: 2, ones: 6 }, { tens: 2, ones: 8 },
+            { tens: 3, ones: 1 }, { tens: 3, ones: 3 }, { tens: 3, ones: 4 }, { tens: 3, ones: 5 }, { tens: 3, ones: 7 },
+            { tens: 3, ones: 9 }, { tens: 4, ones: 1 }, { tens: 4, ones: 2 }, { tens: 4, ones: 4 }, { tens: 4, ones: 6 },
+            { tens: 4, ones: 8 }, { tens: 5, ones: 0 }, { tens: 5, ones: 3 }, { tens: 5, ones: 5 }, { tens: 5, ones: 9 },
+            { tens: 6, ones: 1 }, { tens: 6, ones: 4 }, { tens: 6, ones: 7 }, { tens: 7, ones: 2 }, { tens: 7, ones: 8 }
+        ];
+
+        // ==========================================
+        // BAGIAN 6: LATIHAN 2 (30 SOAL BONGKAR MUAT)
+        // ==========================================
+        const l2Questions = [
+            { t: 1, o: 4, tv: 10, tot: 14, show: ['t','o'] },
+            { t: 2, o: 3, tv: 20, tot: 23, show: ['t','ov'] },
+            { t: 2, o: 8, tv: 20, tot: 28, show: ['tot'] },
+            { t: 3, o: 2, tv: 30, tot: 32, show: ['o','tv'] },
+            { t: 3, o: 5, tv: 30, tot: 35, show: ['t','tot'] },
+            { t: 3, o: 9, tv: 30, tot: 39, show: ['t','o'] },
+            { t: 4, o: 1, tv: 40, tot: 41, show: ['tot'] },
+            { t: 4, o: 6, tv: 40, tot: 46, show: ['t','ov'] },
+            { t: 4, o: 7, tv: 40, tot: 47, show: ['o','tv'] },
+            { t: 5, o: 0, tv: 50, tot: 50, show: ['o','tv'] },
+            { t: 5, o: 2, tv: 50, tot: 52, show: ['t','o'] },
+            { t: 5, o: 4, tv: 50, tot: 54, show: ['tot'] },
+            { t: 5, o: 8, tv: 50, tot: 58, show: ['t','tot'] },
+            { t: 6, o: 1, tv: 60, tot: 61, show: ['o','tv'] },
+            { t: 6, o: 3, tv: 60, tot: 63, show: ['t','ov'] },
+            { t: 6, o: 6, tv: 60, tot: 66, show: ['tot'] },
+            { t: 6, o: 9, tv: 60, tot: 69, show: ['t','o'] },
+            { t: 7, o: 0, tv: 70, tot: 70, show: ['tot'] },
+            { t: 7, o: 3, tv: 70, tot: 73, show: ['t','ov'] },
+            { t: 7, o: 5, tv: 70, tot: 75, show: ['o','tv'] },
+            { t: 7, o: 9, tv: 70, tot: 79, show: ['t','tot'] },
+            { t: 8, o: 1, tv: 80, tot: 81, show: ['tot'] },
+            { t: 8, o: 4, tv: 80, tot: 84, show: ['t','o'] },
+            { t: 8, o: 6, tv: 80, tot: 86, show: ['o','tv'] },
+            { t: 8, o: 9, tv: 80, tot: 89, show: ['t','ov'] },
+            { t: 9, o: 0, tv: 90, tot: 90, show: ['t','o'] },
+            { t: 9, o: 2, tv: 90, tot: 92, show: ['tot'] },
+            { t: 9, o: 5, tv: 90, tot: 95, show: ['t','tot'] },
+            { t: 9, o: 7, tv: 90, tot: 97, show: ['o','tv'] },
+            { t: 0, o: 8, tv: 0,  tot: 8,  show: ['tot'] }
+        ];
+
+        // State Penyimpanan Otomatis (localStorage)
+        const STORAGE_KEY = 'misi_truk_state_v2';
+        let appState = {
+            lang: 'id',
+            navOpen: false,
+            currentL1: 0,
+            currentL2: 0,
+            l1Answers: {},
+            l2Answers: {},
+            totalScore: 0,
+            scoredKeys: []
+        };
+
+        function toggleNavGrid(prefix) {
+            playSound('click');
+            appState.navOpen = !appState.navOpen;
+            saveState();
+            applyNavGridState();
+        }
+
+        function updateNavToggleLabels() {
+            const t = i18n[currentLang];
+            const label = appState.navOpen ? t.navHide : t.navShow;
+            const l1El = document.getElementById('l1NavToggleText');
+            const l2El = document.getElementById('l2NavToggleText');
+            if (l1El) l1El.textContent = label;
+            if (l2El) l2El.textContent = label;
+        }
+
+        function applyNavGridState() {
+            const l1Grid = document.getElementById('l1NavGrid');
+            const l2Grid = document.getElementById('l2NavGrid');
+            if (appState.navOpen) {
+                l1Grid?.classList.remove('hidden');
+                l1Grid?.classList.add('flex');
+                l2Grid?.classList.remove('hidden');
+                l2Grid?.classList.add('flex');
+            } else {
+                l1Grid?.classList.add('hidden');
+                l1Grid?.classList.remove('flex');
+                l2Grid?.classList.add('hidden');
+                l2Grid?.classList.remove('flex');
+            }
+            updateNavToggleLabels();
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                appState = {
+                    ...appState,
+                    ...parsed,
+                    l1Answers: parsed.l1Answers || {},
+                    l2Answers: parsed.l2Answers || {}
+                };
+                if (appState.lang === 'id' || appState.lang === 'en') {
+                    currentLang = appState.lang;
+                }
+                totalScore = parsed.totalScore || 0;
+                scoredKeys = new Set(parsed.scoredKeys || []);
+                document.getElementById('scoreDisplay').textContent = totalScore;
+            } catch (e) {
+                console.warn('Tidak dapat memuat penyimpanan:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                appState.totalScore = totalScore;
+                appState.scoredKeys = Array.from(scoredKeys);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.warn('Tidak dapat menyimpan:', e);
+            }
+        }
+
+        // Override addScore agar langsung menyimpan
+        function addScore(key, points) {
+            if (!scoredKeys.has(key)) {
+                scoredKeys.add(key);
+                totalScore += points;
+                document.getElementById('scoreDisplay').textContent = totalScore;
+                saveState();
+            }
+        }
+
+        // ==========================================
+        // RENDER & LOGIKA LATIHAN 1 (30 SOAL)
+        // ==========================================
+        function updateL1Count() {
+            let count = 0;
+            for (let i = 0; i < l1Questions.length; i++) {
+                if (appState.l1Answers[i]?.status === 'correct') count++;
+            }
+            const el = document.getElementById('l1Correct');
+            if (el) el.textContent = count;
+        }
+
+        function renderL1Nav() {
+            const grid = document.getElementById('l1NavGrid');
+            if (!grid) return;
+            grid.innerHTML = l1Questions.map((_, idx) => {
+                const st = appState.l1Answers[idx]?.status;
+                const isActive = idx === appState.currentL1;
+                let cls = 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100';
+                if (st === 'correct') cls = 'bg-emerald-500 border-emerald-600 text-white';
+                else if (st === 'wrong') cls = 'bg-rose-500 border-rose-600 text-white';
+                if (isActive) cls += ' ring-4 ring-amber-400 scale-110 z-10 font-extrabold';
+                return `<button onclick="jumpL1(${idx})" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border-2 text-xs sm:text-sm font-bold transition ${cls}">${idx + 1}</button>`;
+            }).join('');
+        }
+
+        function jumpL1(idx) {
+            playSound('click');
+            appState.currentL1 = idx;
+            saveState();
+            renderSingleL1();
+        }
+
+        function changeL1Index(delta) {
+            const next = appState.currentL1 + delta;
+            if (next < 0) return;
+            if (next >= l1Questions.length) {
+                goToSection('latihan2');
+                return;
+            }
+            jumpL1(next);
+        }
+
+        function saveL1Draft() {
+            const idx = appState.currentL1;
+            const tVal = document.getElementById('l1-single-t')?.value ?? '';
+            const oVal = document.getElementById('l1-single-o')?.value ?? '';
+            appState.l1Answers[idx] = {
+                t: tVal,
+                o: oVal,
+                status: appState.l1Answers[idx]?.status || null
+            };
+            saveState();
+        }
+
+        function renderSingleL1() {
+            const t = i18n[currentLang];
+            const idx = appState.currentL1;
+            const item = l1Questions[idx];
+            const saved = appState.l1Answers[idx] || { t: '', o: '', status: null };
+            const container = document.getElementById('latihan1Single');
+            if (!container) return;
+
+            const tensBars = Array(item.tens).fill(
+                `<div class="flex flex-col gap-[1.5px]">${Array(10).fill('<div class="w-4 h-3 bg-blue-500 border border-blue-700 rounded-[2px] cube-block"></div>').join('')}</div>`
+            ).join('');
+
+            let onesCols = '';
+            if (item.ones === 0) {
+                onesCols = `<div class="text-xs font-bold text-slate-400 italic px-2">${t.emptyCube}</div>`;
+            } else if (item.ones > 5) {
+                const col1 = Array(5).fill('<div class="w-4 h-3.5 bg-orange-400 border border-orange-600 rounded-[2px] cube-block"></div>').join('');
+                const col2 = Array(item.ones - 5).fill('<div class="w-4 h-3.5 bg-orange-400 border border-orange-600 rounded-[2px] cube-block"></div>').join('');
+                onesCols = `<div class="flex flex-col-reverse gap-[2px]">${col1}</div><div class="flex flex-col-reverse gap-[2px]">${col2}</div>`;
+            } else {
+                const col1 = Array(item.ones).fill('<div class="w-4 h-3.5 bg-orange-400 border border-orange-600 rounded-[2px] cube-block"></div>').join('');
+                onesCols = `<div class="flex flex-col-reverse gap-[2px]">${col1}</div>`;
+            }
+
+            const borderCls = saved.status === 'correct' ? 'border-emerald-400 bg-emerald-50/70' :
+                              saved.status === 'wrong' ? 'border-rose-400 bg-rose-50/70' :
+                              'border-amber-200 bg-amber-50/50';
+
+            const statusBadge = saved.status === 'correct'
+                ? `<div class="mt-3 text-emerald-700 font-bold text-sm bg-emerald-100 border border-emerald-300 px-4 py-1.5 rounded-full">${t.okBadge1}</div>`
+                : saved.status === 'wrong'
+                ? `<div class="mt-3 text-rose-700 font-bold text-sm bg-rose-100 border border-rose-300 px-4 py-1.5 rounded-full">${t.errBadge1}</div>`
+                : '';
+
+            container.innerHTML = `
+                <div class="rounded-3xl border-4 ${borderCls} p-4 sm:p-5 transition-all">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="bg-slate-800 text-amber-400 font-bold text-xs sm:text-sm px-3.5 py-1 rounded-full">${t.question} #${idx + 1} / 30</span>
+                        <span class="text-xl">🚚</span>
+                    </div>
+                    <div class="flex flex-col md:flex-row items-center justify-center gap-4 sm:gap-6">
+                        <div class="flex items-end justify-center gap-4 bg-white p-3 sm:p-4 rounded-2xl border-2 border-slate-200 shadow-inner min-h-[145px] w-full md:w-auto overflow-x-auto">
+                            <div class="flex items-end gap-1.5">${tensBars}</div>
+                            <div class="w-0.5 h-28 bg-slate-200 rounded-full"></div>
+                            <div class="flex items-end gap-1.5">${onesCols}</div>
+                        </div>
+
+                        <div class="flex flex-col items-center">
+                            <div class="text-3xl mb-1.5">🦊</div>
+                            <div class="bg-white border-4 border-amber-400 rounded-2xl overflow-hidden shadow-md">
+                                <div class="grid grid-cols-2 bg-amber-100 text-xs font-bold text-amber-900 text-center border-b-2 border-amber-300">
+                                    <div class="px-4 py-1.5 border-r-2 border-amber-300">${t.tens}</div>
+                                    <div class="px-4 py-1.5">${t.ones}</div>
+                                </div>
+                                <div class="grid grid-cols-2">
+                                    <input id="l1-single-t" type="number" inputmode="numeric" value="${saved.t}" oninput="saveL1Draft()" placeholder="?" 
+                                        class="w-20 sm:w-24 h-14 text-center text-2xl sm:text-3xl font-bold text-blue-700 border-r-2 border-amber-300 outline-none focus:bg-blue-50">
+                                    <input id="l1-single-o" type="number" inputmode="numeric" value="${saved.o}" oninput="saveL1Draft()" placeholder="?" 
+                                        class="w-20 sm:w-24 h-14 text-center text-2xl sm:text-3xl font-bold text-orange-600 outline-none focus:bg-orange-50">
+                                </div>
+                            </div>
+                            ${statusBadge}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('l1PrevBtn').disabled = idx === 0;
+            const nextBtn = document.getElementById('l1NextBtn');
+            nextBtn.innerHTML = idx === l1Questions.length - 1 ? t.toL2 : `${t.next} ▶️`;
+            renderL1Nav();
+            updateL1Count();
+        }
+
+        function checkSingleL1() {
+            const t = i18n[currentLang];
+            const idx = appState.currentL1;
+            const item = l1Questions[idx];
+            const tRaw = document.getElementById('l1-single-t').value;
+            const oRaw = document.getElementById('l1-single-o').value;
+            const tVal = parseInt(tRaw);
+            const oVal = parseInt(oRaw);
+
+            if (tVal === item.tens && oVal === item.ones) {
+                appState.l1Answers[idx] = { t: tRaw, o: oRaw, status: 'correct' };
+                addScore(`l1-v2-${idx}`, 10);
+                playSound('correct');
+                showToast(t.toastOk(idx + 1), true);
+            } else {
+                appState.l1Answers[idx] = { t: tRaw, o: oRaw, status: 'wrong' };
+                playSound('wrong');
+                showToast(t.toastErr(idx + 1), false);
+            }
+            saveState();
+            renderSingleL1();
+        }
+
+        // ==========================================
+        // RENDER & LOGIKA LATIHAN 2 (30 SOAL)
+        // ==========================================
+        function updateL2Count() {
+            let count = 0;
+            for (let i = 0; i < l2Questions.length; i++) {
+                if (appState.l2Answers[i]?.status === 'correct') count++;
+            }
+            const el = document.getElementById('l2Correct');
+            if (el) el.textContent = count;
+        }
+
+        function renderL2Nav() {
+            const grid = document.getElementById('l2NavGrid');
+            if (!grid) return;
+            grid.innerHTML = l2Questions.map((_, idx) => {
+                const st = appState.l2Answers[idx]?.status;
+                const isActive = idx === appState.currentL2;
+                let cls = 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100';
+                if (st === 'correct') cls = 'bg-emerald-500 border-emerald-600 text-white';
+                else if (st === 'wrong') cls = 'bg-rose-500 border-rose-600 text-white';
+                if (isActive) cls += ' ring-4 ring-amber-400 scale-110 z-10 font-extrabold';
+                return `<button onclick="jumpL2(${idx})" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border-2 text-xs sm:text-sm font-bold transition ${cls}">${idx + 1}</button>`;
+            }).join('');
+        }
+
+        function jumpL2(idx) {
+            playSound('click');
+            appState.currentL2 = idx;
+            saveState();
+            renderSingleL2();
+        }
+
+        function changeL2Index(delta) {
+            const next = appState.currentL2 + delta;
+            if (next < 0) return;
+            if (next >= l2Questions.length) {
+                goToSection('finish');
+                return;
+            }
+            jumpL2(next);
+        }
+
+        function saveL2Draft() {
+            const idx = appState.currentL2;
+            const fields = ['t', 'o', 'tv', 'ov', 'tot'];
+            const prev = appState.l2Answers[idx] || {};
+            const updated = { status: prev.status || null };
+            fields.forEach(f => {
+                const el = document.getElementById(`l2-single-${f}`);
+                updated[f] = el ? el.value : (prev[f] ?? '');
+            });
+            appState.l2Answers[idx] = updated;
+            saveState();
+        }
+
+        function makeL2Box(field, answer, isShown, savedVal) {
+            if (isShown) {
+                return `<span class="w-16 h-14 flex items-center justify-center text-2xl font-bold bg-slate-200 border-2 border-slate-400 text-slate-800 rounded-xl">${answer}</span>`;
+            }
+            return `<input id="l2-single-${field}" type="number" inputmode="numeric" value="${savedVal ?? ''}" oninput="saveL2Draft()" placeholder="?"
+                class="w-16 h-14 text-center text-2xl font-bold bg-white border-2 border-amber-400 focus:border-blue-500 rounded-xl outline-none shadow-sm">`;
+        }
+
+        function renderSingleL2() {
+            const t = i18n[currentLang];
+            const idx = appState.currentL2;
+            const item = l2Questions[idx];
+            const saved = appState.l2Answers[idx] || {};
+            const container = document.getElementById('latihan2Single');
+            if (!container) return;
+
+            const show = (f) => item.show.includes(f);
+            const borderCls = saved.status === 'correct' ? 'border-emerald-400 bg-emerald-50/70' :
+                              saved.status === 'wrong' ? 'border-rose-400 bg-rose-50/70' :
+                              'border-amber-200 bg-amber-50/50';
+
+            const statusBadge = saved.status === 'correct'
+                ? `<div class="mt-4 text-emerald-700 font-bold text-sm bg-emerald-100 border border-emerald-300 px-4 py-1.5 rounded-full">${t.okBadge2}</div>`
+                : saved.status === 'wrong'
+                ? `<div class="mt-4 text-rose-700 font-bold text-sm bg-rose-100 border border-rose-300 px-4 py-1.5 rounded-full">${t.errBadge2}</div>`
+                : '';
+
+            container.innerHTML = `
+                <div class="rounded-3xl border-4 ${borderCls} p-4 sm:p-6 transition-all text-center">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="bg-slate-800 text-amber-400 font-bold text-xs sm:text-sm px-3.5 py-1 rounded-full">${t.question} #${idx + 1} / 30</span>
+                        <span class="text-xl">📦</span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-3 mb-3">
+                        ${makeL2Box('t', item.t, show('t'), saved.t)}
+                        <span class="text-sm sm:text-base font-bold text-blue-800">${t.tensLower}</span>
+                        <div class="w-3"></div>
+                        ${makeL2Box('o', item.o, show('o'), saved.o)}
+                        <span class="text-sm sm:text-base font-bold text-orange-800">${t.onesLower}</span>
+                    </div>
+
+                    <div class="w-full max-w-md mx-auto border-t-2 border-dashed border-amber-300 my-3"></div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                        ${makeL2Box('tv', item.tv, show('tv'), saved.tv)}
+                        <span class="text-2xl font-bold text-slate-600">+</span>
+                        ${makeL2Box('ov', item.o, show('ov'), saved.ov)}
+                        <span class="text-2xl font-bold text-slate-600">=</span>
+                        ${makeL2Box('tot', item.tot, show('tot'), saved.tot)}
+                    </div>
+
+                    ${statusBadge}
+                </div>
+            `;
+
+            document.getElementById('l2PrevBtn').disabled = idx === 0;
+            const nextBtn = document.getElementById('l2NextBtn');
+            nextBtn.innerHTML = idx === l2Questions.length - 1 ? t.finish : `${t.next} ▶️`;
+            renderL2Nav();
+            updateL2Count();
+        }
+
+        function checkSingleL2() {
+            const t = i18n[currentLang];
+            const idx = appState.currentL2;
+            const item = l2Questions[idx];
+            const show = (f) => item.show.includes(f);
+            const expected = { t: item.t, o: item.o, tv: item.tv, ov: item.o, tot: item.tot };
+
+            let allCorrect = true;
+            const updated = { status: 'wrong' };
+
+            ['t', 'o', 'tv', 'ov', 'tot'].forEach(f => {
+                if (!show(f)) {
+                    const raw = document.getElementById(`l2-single-${f}`).value;
+                    updated[f] = raw;
+                    if (parseInt(raw) !== expected[f]) {
+                        allCorrect = false;
+                    }
+                }
+            });
+
+            if (allCorrect) {
+                updated.status = 'correct';
+                addScore(`l2-v2-${idx}`, 10);
+                playSound('correct');
+                showToast(t.toastOk(idx + 1), true);
+            } else {
+                playSound('wrong');
+                showToast(t.toastErr(idx + 1), false);
+            }
+            appState.l2Answers[idx] = updated;
+            saveState();
+            renderSingleL2();
+        }
+
+        function resetAll() {
+            try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+            appState = { lang: currentLang, currentL1: 0, currentL2: 0, l1Answers: {}, l2Answers: {}, totalScore: 0, scoredKeys: [] };
+            totalScore = 0;
+            scoredKeys = new Set();
+            document.getElementById('scoreDisplay').textContent = '0';
+            renderSingleL1();
+            renderSingleL2();
+            goToSection('latihan1');
+        }
+
+        // ==========================================
+        // INISIALISASI SAAT HALAMAN DIBUKA
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            applyLanguage();
+            applyNavGridState();
+            renderSingleL1();
+            renderSingleL2();
+        });
+    </script>
+</body>
+</html>
